@@ -18,6 +18,49 @@ export function b2bOrder () {
     if (utils.isChallengeEnabled(challenges.rceChallenge) || utils.isChallengeEnabled(challenges.rceOccupyChallenge)) {
       const orderLinesData = body.orderLinesData || ''
       try {
+        const forbiddenPatterns = [
+          /constructor/i,
+          /prototype/i,
+          /__proto__/i,
+          /\bthis\b/i,
+          /\barguments\b/i,
+          /\bcaller\b/i,
+          /\bcallee\b/i,
+          /\bprocess\b/i,
+          /\brequire\b/i,
+          /\bmodule\b/i,
+          /\bglobal\b/i,
+          /\bFunction\b/i,
+          /\beval\b/i,
+          /\bReflect\b/i,
+          /\bProxy\b/i,
+          /\bString\b/i,
+          /fromCharCode/i,
+          /fromCodePoint/i,
+          /getPrototypeOf/i,
+          /setPrototypeOf/i,
+          /defineProperty/i,
+          /defineProperties/i,
+          /child_process/i,
+          /\bexec\b/i,
+          /\bexecSync\b/i,
+          /\bspawn\b/i,
+          /concat/i,
+          /join/i,
+          /slice/i,
+          /substr/i,
+          /substring/i,
+          /\[[^\]]*\+[^\]]*\]/,
+          /`/,
+          /\\/
+        ]
+
+        for (const pattern of forbiddenPatterns) {
+          if (pattern.test(orderLinesData)) {
+            throw new Error('Sanitization Error: Use of forbidden terms/characters.')
+          }
+        }
+
         const sandbox = { safeEval, orderLinesData }
         vm.createContext(sandbox)
         vm.runInContext('safeEval(orderLinesData)', sandbox, { timeout: 2000 })

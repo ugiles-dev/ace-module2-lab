@@ -21,6 +21,24 @@ function favicon () {
   return utils.extractFilename(config.get('application.favicon'))
 }
 
+function isSafeExpression (code: string): boolean {
+  if (/[.\[\]]/.test(code)) {
+    return false
+  }
+  const dangerous = [
+    'global', 'globalThis', 'process', 'require', 'module', 'import', 'window', 'document',
+    'constructor', 'prototype', '__proto__', 'eval', 'Function', 'exec', 'spawn',
+    'child_process', 'fs', 'mainModule', 'this', 'arguments', 'Object', 'Reflect', 'Proxy', 'Symbol',
+    'crypto', 'os', 'path', 'vm', 'net', 'http', 'https', 'dns'
+  ]
+  for (const keyword of dangerous) {
+    if (new RegExp(`\\b${keyword}\\b`, 'i').test(code)) {
+      return false
+    }
+  }
+  return true
+}
+
 export function getUserProfile () {
   return async (req: Request, res: Response, next: NextFunction) => {
     let template: string
@@ -55,8 +73,8 @@ export function getUserProfile () {
       req.app.locals.abused_ssti_bug = true
       const code = username?.substring(2, username.length - 1)
       try {
-        if (!code) {
-          throw new Error('Username is null')
+        if (!code || !isSafeExpression(code)) {
+          throw new Error('Username is null or expression is unsafe')
         }
         username = eval(code) // eslint-disable-line no-eval
       } catch (err) {
